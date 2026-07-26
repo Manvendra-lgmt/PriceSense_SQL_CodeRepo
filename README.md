@@ -9,7 +9,7 @@ E-Cell IIT Guwahati × Ai Palette, Summer 2026.
 50,150 transactions · 5,000 consumer profiles · 
 47,581 geo-occasion rows · 720 competitor data points · 10 states
 
-## The Detailed Analysis Of The Project
+## The Detailed Analysis Of The Project 
 Overview
 PriceSense is a pricing intelligence system built entirely in SQL to determine the optimal launch price for a D2C nutrition brand's high-protein snack portfolio. The project was structured as a real-world consulting engagement — starting from a messy raw dataset and ending with a three-SKU pricing playbook ready for implementation.
 The dataset spanned 50,150 transactions, 5,000 consumer profiles, 47,581 geo-occasion records, and 720 competitor pricing observations across 10 Indian states and 60 competing products.
