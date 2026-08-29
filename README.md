@@ -2,7 +2,7 @@
 # PriceSense — SQL-Driven Pricing Intelligence Framework
 
 SQL codebase for a pricing intelligence system built for a D2C 
-nutrition brand's high-protein snack launch. Developed for 
+nutrition brand's high-protein snack launch. Developed for  
 E-Cell IIT Guwahati × Ai Palette, Summer 2026.
 
 ## Dataset
