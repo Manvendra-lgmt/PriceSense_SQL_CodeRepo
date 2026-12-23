@@ -173,7 +173,18 @@
                                                 56 |                                        71
 
 
-2.6 Launch price starting points: catalogue list prices and the two test prices (USD)
+2.6 Pass mark for the A/B test: % of orders each price can lose and still match list-price profit
+ unit_cost_pct_of_list | margin_price_can_lose_pct | volume_price_can_lose_pct 
+-----------------------+---------------------------+---------------------------
+                    30 |                        21 |                        42
+                    40 |                        24 |                        39
+                    50 |                        28 |                        34
+                    60 |                        32 |                        25
+                    70 |                        39 |                         4
+                    80 |                        49 |                      -124
+
+
+2.7 Launch price starting points: catalogue list prices and the two test prices (USD)
  pack_size | claim_group | products |  p25  | median |  p75   | volume_price_084x | margin_price_119x 
 -----------+-------------+----------+-------+--------+--------+-------------------+-------------------
  Single    | clean-label |       25 | 15.74 |  18.45 |  20.79 |             15.50 |             21.96
@@ -184,7 +195,7 @@
  12-Pack   | other       |       14 | 79.98 | 117.00 | 123.85 |             98.28 |            139.23
 
 
-2.7 Competitor price range (USD; no pack size supplied, so not comparable per unit)
+2.8 Competitor price range (USD; no pack size supplied, so not comparable per unit)
  products | lowest | median | highest 
 ----------+--------+--------+---------
        60 |  11.48 |  29.01 |   53.62

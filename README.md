@@ -6,6 +6,8 @@ vary by claim, state, city tier and occasion.
 
 **Every number below is printed by the SQL in this repo.** See [`results/output.txt`](results/output.txt);
 query numbers are in brackets.
+The 9-slide summary is
+[`deliverables/PriceSense_Pricing_Strategy_Memo.pptx`](deliverables/PriceSense_Pricing_Strategy_Memo.pptx).
 
 ## The answer
 
@@ -29,7 +31,7 @@ query numbers are in brackets.
 6. **State, city tier and occasion have no pricing effect of their own [2.2, 2.3].** Every gap comes from nine
    combinations, such as TX/GA × plant-based (0.85×) or gym occasion × gym kiosk (1.15×).
 
-## Launch prices to test (USD) [2.6]
+## Launch prices to test (USD) [2.7]
 
 Reference = median list price of comparable catalogue products.
 
@@ -52,10 +54,12 @@ Reference = median list price of comparable catalogue products.
 ## Limits
 
 - **Orders only.** The data cannot show people who saw a price and left. Each product gets about 318 orders at any
-  price [1.1], so conversion is unknown. A/B test the prices before rollout.
+  price [1.1], so conversion is unknown. A/B test the prices before rollout, with this pass mark [2.6]:
+  at a unit cost of 50% of list, the margin price can lose up to 28% of orders, and the volume price 34%, before
+  list price would earn more.
 - **Observational and probably simulated.** The cliffs are unusually clean. The nine combinations were found by
   exploring this data; they hold in both half-years, but that is not independent proof.
-- **Competitor prices have no pack size**, so they give a range ($11 to $54), not a like-for-like benchmark [2.7].
+- **Competitor prices have no pack size**, so they give a range ($11 to $54), not a like-for-like benchmark [2.8].
 
 ## Data cleaning
 
@@ -89,10 +93,12 @@ psql -d pricesense -f PriceSense_SQL_Codebase.sql
 | `sql/01_clean.sql` | Types, cleaning, list prices, demand zones, combination rules |
 | `sql/02_checks.sql` | Data checks and cleaning audit |
 | `sql/03_phase1_sensitivity.sql` | Thresholds, demand curve, personas, elasticity |
-| `sql/04_phase2_context.sql` | Claims, geography, occasion, trade-offs, launch prices |
+| `sql/04_phase2_context.sql` | Claims, geography, occasion, trade-offs, A/B pass mark, launch prices |
+| `results/output.txt` | Saved output of a full run |
+| `deliverables/` | Pricing strategy memo (slides) |
 
 ## Revision note
 
-This replaces the June 2026 version, which recommended ₹119 / ₹149 / ₹179 and a +14% revenue gain. Those figures,
+This replaces the June 2026 version (SQL and slides), which recommended ₹119 / ₹149 / ₹179 and a +14% revenue gain. Those figures,
 and its per-persona elasticities, were not produced by its SQL. The bulk orders were also left in, and the
 "thresholds" it found reflected how many products sat in each price band.

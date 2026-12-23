@@ -80,7 +80,16 @@ SELECT ROUND(100 * (0.84 * qa - 1.19 * qb) / (qa - qb)) AS volume_price_beats_ma
        ROUND(100 * (0.84 * qa - 1.00 * qb) / (qa - qb)) AS volume_price_beats_list_if_cost_below_pct
 FROM z;
 
-\echo '\n2.6 Launch price starting points: catalogue list prices and the two test prices (USD)'
+\echo '\n2.6 Pass mark for the A/B test: % of orders each price can lose and still match list-price profit'
+-- Conversion is not in the data, so this gives the test a decision rule. Negative = it must GAIN that % of orders.
+WITH z AS (SELECT AVG(quantity) FILTER (WHERE zone LIKE 'A%') AS qa,
+                  AVG(quantity) FILTER (WHERE zone LIKE 'B%') AS qb FROM ps.orders)
+SELECT cost AS unit_cost_pct_of_list,
+       ROUND(100 * (1 - (100 - cost) * qb / ((119 - cost) * qb))) AS margin_price_can_lose_pct,
+       ROUND(100 * (1 - (100 - cost) * qb / ((84 - cost) * qa)))  AS volume_price_can_lose_pct
+FROM z CROSS JOIN GENERATE_SERIES(30, 80, 10) AS cost ORDER BY cost;
+
+\echo '\n2.7 Launch price starting points: catalogue list prices and the two test prices (USD)'
 SELECT pack_size, CASE WHEN 'clean-label' = ANY(claims) THEN 'clean-label' ELSE 'other' END AS claim_group,
        COUNT(*) AS products,
        ROUND(PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY list_price)::numeric, 2) AS p25,
@@ -91,7 +100,7 @@ SELECT pack_size, CASE WHEN 'clean-label' = ANY(claims) THEN 'clean-label' ELSE 
 FROM ps.products JOIN ps.list_prices USING (product_id)
 GROUP BY 1, 2, units_in_pack ORDER BY units_in_pack, 2;
 
-\echo '\n2.7 Competitor price range (USD; no pack size supplied, so not comparable per unit)'
+\echo '\n2.8 Competitor price range (USD; no pack size supplied, so not comparable per unit)'
 WITH m AS (
   SELECT competitor_product_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price)::numeric AS price
   FROM ps.competitors GROUP BY 1
