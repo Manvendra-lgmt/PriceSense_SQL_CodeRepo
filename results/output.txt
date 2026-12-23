@@ -1,0 +1,202 @@
+
+0.0 Exact duplicate rows removed
+ raw_rows | distinct_rows | duplicates_removed 
+----------+---------------+--------------------
+    50150 |         50000 |                150
+
+
+0.1 Cleaning audit (after removing exact duplicates)
+             row_status              | rows  | pct_rows | min_price_vs_list | max_price_vs_list 
+-------------------------------------+-------+----------+-------------------+-------------------
+ kept                                | 47682 |    95.36 |              0.39 |              2.73
+ return (quantity <= 0)              |  1063 |     2.13 |             -2.45 |             -0.59
+ bulk/entry error (quantity >= 100)  |   509 |     1.02 |              0.60 |              2.01
+ price error (outside 0.25x-4x list) |   497 |     0.99 |             58.23 |            191.33
+ refund (price <= 0)                 |   249 |     0.50 |              0.00 |              0.00
+
+
+0.2 Why the bulk rows matter: share of revenue if they are left in
+ bulk_rows | pct_rows | pct_revenue 
+-----------+----------+-------------
+       509 |     1.06 |        50.3
+
+
+0.3 Clean base
+ orders | packs  | revenue_usd | avg_order_usd 
+--------+--------+-------------+---------------
+  47682 | 101229 |     3043370 |         63.83
+
+
+1.1 Demand by absolute price band
+ list_price_band | products | orders | naive_change_pct | orders_per_product | pct_single_packs 
+-----------------+----------+--------+------------------+--------------------+------------------
+ <$10            |       36 |  11365 |                  |              315.7 |              100
+ $10-20          |       54 |  17419 |             53.3 |              322.6 |               98
+ $20-30          |       15 |   4835 |            -72.2 |              322.3 |               46
+ $30-50          |       25 |   7828 |             61.9 |              313.1 |                0
+ $50-80          |        7 |   2174 |            -72.2 |              310.6 |                0
+ $80+            |       13 |   4061 |             86.8 |              312.4 |                0
+
+
+1.2 Where exactly are the thresholds? Largest drop in packs per order, scanned in 0.01 steps
+    side    | price_vs_list | packs_just_below | packs_just_above | change_pct 
+------------+---------------+------------------+------------------+------------
+ below list |          0.85 |             4.48 |             2.07 |        -54
+ above list |          1.20 |             2.00 |             1.50 |        -25
+
+
+1.3 Demand curve: flat, cliff, flat, cliff
+  price_vs_list   | orders | packs_per_order | change_vs_prev_pct | revenue_per_order_index |   flag    
+------------------+--------+-----------------+--------------------+-------------------------+-----------
+ <0.75            |   1299 |            4.48 |                    |                     153 | 
+ 0.75-0.80        |   1278 |            4.50 |                0.3 |                     174 | 
+ 0.80-0.85        |   2414 |            4.48 |               -0.4 |                     185 | 
+ 0.85-0.90        |   1426 |            2.05 |              -54.3 |                      90 | THRESHOLD
+ 0.90-0.95        |    613 |            2.12 |                3.5 |                      98 | 
+ 0.95-1.05 (list) |  20702 |            2.00 |               -5.6 |                     100 | 
+ 1.05-1.10        |    370 |            2.01 |                0.5 |                     108 | 
+ 1.10-1.15        |    763 |            1.96 |               -2.6 |                     111 | 
+ 1.15-1.20        |   5404 |            2.00 |                1.9 |                     117 | 
+ 1.20-1.25        |   5447 |            1.49 |              -25.3 |                      91 | THRESHOLD
+ 1.25-1.30        |   2250 |            1.51 |                1.4 |                      96 | 
+ 1.30+            |   5716 |            1.50 |               -0.6 |                     108 | 
+
+
+1.4 Price sensitivity by persona: packs per order in each zone, and price paid
+ persona | orders | packs_below_085 | packs_085_to_120 | packs_above_120 | avg_price_index | price_moe_95 
+---------+--------+-----------------+------------------+-----------------+-----------------+--------------
+ budget  |  11148 |            4.48 |             2.00 |            1.50 |           1.084 |        0.003
+ casual  |  11207 |            4.52 |             2.01 |            1.49 |           1.084 |        0.004
+ fitness |  11505 |            4.48 |             2.01 |            1.51 |           1.084 |        0.004
+ premium |  11134 |            4.45 |             1.99 |            1.50 |           1.086 |        0.004
+
+
+1.5 Order-size elasticity: one overall number hides the cliffs (log-log slope, 95% CI)
+           scope            | orders | elasticity | ci_low | ci_high 
+----------------------------+--------+------------+--------+---------
+ persona: budget            |  11148 |      -1.45 |  -1.50 |   -1.40
+ persona: casual            |  11207 |      -1.46 |  -1.50 |   -1.41
+ persona: fitness           |  11505 |      -1.43 |  -1.48 |   -1.38
+ persona: premium           |  11134 |      -1.42 |  -1.46 |   -1.37
+ within zone A: below 0.85x |   4735 |       0.02 |  -0.06 |    0.10
+ within zone B: 0.85x-1.20x |  27623 |      -0.06 |  -0.14 |    0.01
+ within zone C: above 1.20x |  12636 |       0.02 |  -0.04 |    0.09
+
+
+2.1 Claim premium on list price, within the same category and pack size
+       claim       | products | premium_pct | t_stat |     verdict     
+-------------------+----------+-------------+--------+-----------------
+ clean-label       |       33 |        68.5 |   8.25 | significant
+ keto-friendly     |       27 |        26.2 |   2.80 | borderline
+ low-sugar         |       30 |         4.1 |   0.48 | not significant
+ high-protein      |       30 |         3.4 |   0.41 | not significant
+ plant-based       |       26 |         3.0 |   0.35 | not significant
+ nut-free          |       25 |         3.0 |   0.35 | not significant
+ diabetic-friendly |       33 |        -2.0 |  -0.27 | not significant
+ jain-friendly     |       33 |        -3.4 |  -0.45 | not significant
+ gluten-free       |       39 |        -4.2 |  -0.59 | not significant
+ vegan             |       33 |        -7.7 |  -1.04 | not significant
+ halal             |       27 |        -9.0 |  -1.10 | not significant
+ kosher            |       36 |       -10.9 |  -1.55 | not significant
+
+
+2.2 Pricing by state, city tier, occasion and channel
+  dimension  |       value       | orders | price_index | packs_per_order | revenue_per_order | price_index_excl_rules | packs_excl_rules 
+-------------+-------------------+--------+-------------+-----------------+-------------------+------------------------+------------------
+ 1 state     | Colorado          |   4521 |       1.141 |            1.97 |             63.44 |                  1.000 |             1.99
+ 1 state     | California        |   9102 |       1.133 |            1.97 |             61.87 |                  1.000 |             2.00
+ 1 state     | New York          |   9240 |       1.131 |            1.99 |             63.69 |                  1.000 |             1.98
+ 1 state     | Illinois          |   4581 |       1.062 |            2.14 |             65.04 |                  1.000 |             2.03
+ 1 state     | Florida           |   4456 |       1.058 |            2.13 |             62.01 |                  1.000 |             2.00
+ 1 state     | Washington        |   4525 |       1.053 |            2.14 |             61.95 |                  1.000 |             2.02
+ 1 state     | Georgia           |   4435 |       1.002 |            2.50 |             66.98 |                  1.000 |             2.01
+ 1 state     | Texas             |   4520 |       1.000 |            2.46 |             67.95 |                  1.000 |             1.99
+ 2 city tier | Tier 2            |  13681 |       1.092 |            2.09 |             62.55 |                  1.000 |             2.01
+ 2 city tier | Tier 1            |  18092 |       1.091 |            2.07 |             61.93 |                  1.000 |             1.99
+ 2 city tier | Tier 3            |   9140 |       1.058 |            2.28 |             69.99 |                  1.000 |             2.00
+ 3 occasion  | religious-fasting |   6227 |       1.104 |            2.08 |             64.48 |                  1.000 |             1.99
+ 3 occasion  | gym               |   4544 |       1.103 |            2.16 |             66.82 |                  1.000 |             1.98
+ 3 occasion  | late-night        |  11728 |       1.085 |            2.10 |             62.92 |                  1.000 |             2.01
+ 3 occasion  | road-trip         |   4516 |       1.079 |            2.14 |             64.50 |                  1.000 |             2.03
+ 3 occasion  | daily snack       |   4610 |       1.078 |            2.13 |             63.00 |                  1.000 |             1.96
+ 3 occasion  | on-the-go         |   4686 |       1.076 |            2.14 |             63.54 |                  1.000 |             2.01
+ 3 occasion  | marathon-prep     |   4392 |       1.074 |            2.13 |             64.14 |                  1.000 |             2.00
+ 3 occasion  | festive           |   4677 |       1.072 |            2.16 |             62.65 |                  1.000 |             2.01
+ 4 channel   | App               |   9553 |       1.124 |            1.99 |             63.02 |                  1.001 |             2.01
+ 4 channel   | Gym Kiosk         |   9515 |       1.103 |            2.05 |             63.17 |                  1.003 |             2.00
+ 4 channel   | Retail            |   9478 |       1.087 |            2.06 |             62.74 |                  1.001 |             2.03
+ 4 channel   | Website           |   9624 |       1.086 |            2.04 |             61.27 |                  1.002 |             1.99
+ 4 channel   | Marketplace       |   9512 |       1.025 |            2.47 |             68.96 |                  1.002 |             2.00
+
+
+2.3 Who pays above or below list? Price index for each side of a rule alone vs together
+ rule_id |                    rule_name                     | orders | only_a | only_b | both | both_h1 | both_h2 
+---------+--------------------------------------------------+--------+--------+--------+------+---------+---------
+ P5      | Gym occasion x Gym Kiosk                         |    419 |   1.00 |   1.00 | 1.15 |    1.15 |    1.15
+ P4      | High income x App                                |    941 |   1.00 |   1.00 | 1.18 |    1.18 |    1.18
+ P3      | Age 45+ x diabetic-friendly                      |   1069 |   1.00 |   1.00 | 1.30 |    1.31 |    1.30
+ P2      | CA/NY/CO x plant-based/vegan                     |   5240 |   1.00 |   1.01 | 1.20 |    1.20 |    1.20
+ P1      | Dietary restriction x kosher/halal/jain/nut-free |   8023 |   1.00 |   1.00 | 1.25 |    1.25 |    1.25
+ D4      | Tier 3 x 12-Pack                                 |    436 |   1.00 |   1.00 | 0.72 |    0.73 |    0.72
+ D3      | Low income x Marketplace                         |   1309 |   1.00 |   1.00 | 0.80 |    0.80 |    0.80
+ D2      | Age 18-24 x diabetic-friendly                    |   1345 |   1.00 |   1.00 | 0.78 |    0.78 |    0.78
+ D1      | TX/GA x plant-based/vegan                        |   2072 |   1.00 |   1.01 | 0.85 |    0.85 |    0.85
+
+
+2.4 Do those segments react differently to price? Packs per order by zone (blank = under 30 orders)
+                     segment                      | below_085 | from_085_to_120 | above_120 | pct_overpriced | revenue_index 
+--------------------------------------------------+-----------+-----------------+-----------+----------------+---------------
+ Gym occasion x Gym Kiosk                         |           |            1.99 |           |              0 |           114
+ High income x App                                |           |            1.97 |      1.48 |             37 |           105
+ Age 45+ x diabetic-friendly                      |           |                 |      1.50 |            100 |            97
+ CA/NY/CO x plant-based/vegan                     |           |            2.00 |      1.49 |             50 |           104
+ Dietary restriction x kosher/halal/jain/nut-free |           |            2.01 |      1.51 |             75 |           101
+ Tier 3 x 12-Pack                                 |      4.51 |                 |           |              0 |           163
+ Low income x Marketplace                         |      4.53 |                 |           |              0 |           179
+ Age 18-24 x diabetic-friendly                    |      4.50 |                 |           |              0 |           173
+ TX/GA x plant-based/vegan                        |      4.46 |            2.01 |           |              0 |           138
+ (no rule)                                        |      4.47 |            2.00 |      1.50 |              1 |           100
+
+
+2.5 Revenue vs volume vs profit: price points per order, by unit cost as % of list (list price = 100)
+          label          | volume | revenue | profit_cost30 | profit_cost40 | profit_cost50 | profit_cost60 | profit_cost70 
+-------------------------+--------+---------+---------------+---------------+---------------+---------------+---------------
+ 0.75x (too deep)        |    224 |     168 |           144 |           130 |           112 |            84 |            37
+ 0.84x (volume price)    |    224 |     188 |           173 |           164 |           152 |           134 |           104
+ 0.90x (wasted discount) |    100 |      90 |            86 |            83 |            80 |            75 |            67
+ 1.00x (list)            |    100 |     100 |           100 |           100 |           100 |           100 |           100
+ 1.19x (margin price)    |    100 |     119 |           127 |           132 |           138 |           148 |           163
+ 1.25x (over the cliff)  |     75 |      94 |           102 |           106 |           112 |           122 |           137
+
+ volume_price_beats_margin_price_if_cost_below_pct | volume_price_beats_list_if_cost_below_pct 
+---------------------------------------------------+-------------------------------------------
+                                                56 |                                        71
+
+
+2.6 Pass mark for the A/B test: % of orders each price can lose and still match list-price profit
+ unit_cost_pct_of_list | margin_price_can_lose_pct | volume_price_can_lose_pct 
+-----------------------+---------------------------+---------------------------
+                    30 |                        21 |                        42
+                    40 |                        24 |                        39
+                    50 |                        28 |                        34
+                    60 |                        32 |                        25
+                    70 |                        39 |                         4
+                    80 |                        49 |                      -124
+
+
+2.7 Launch price starting points: catalogue list prices and the two test prices (USD)
+ pack_size | claim_group | products |  p25  | median |  p75   | volume_price_084x | margin_price_119x 
+-----------+-------------+----------+-------+--------+--------+-------------------+-------------------
+ Single    | clean-label |       25 | 15.74 |  18.45 |  20.79 |             15.50 |             21.96
+ Single    | other       |       71 |  7.72 |   9.98 |  12.18 |              8.38 |             11.88
+ 4-Pack    | clean-label |        4 | 35.67 |  41.56 |  48.54 |             34.91 |             49.45
+ 4-Pack    | other       |       32 | 27.42 |  32.91 |  44.11 |             27.64 |             39.16
+ 12-Pack   | clean-label |        4 | 74.50 |  99.18 | 124.73 |             83.31 |            118.02
+ 12-Pack   | other       |       14 | 79.98 | 117.00 | 123.85 |             98.28 |            139.23
+
+
+2.8 Competitor price range (USD; no pack size supplied, so not comparable per unit)
+ products | lowest | median | highest 
+----------+--------+--------+---------
+       60 |  11.48 |  29.01 |   53.62
+
